@@ -15,7 +15,7 @@ assert_availability_binary()
 {
 	local BINARY=$1
 
-	which ${BINARY} > /dev/null 2>&1
+	which "${BINARY}" > /dev/null 2>&1
 	if test $? -ne ${EXIT_SUCCESS}
 	then
 		echo "Missing binary: ${BINARY}"
@@ -35,40 +35,44 @@ create_test_file_entries()
 	MOUNT_POINT=$1
 
 	# Create an empty file
-	touch ${MOUNT_POINT}/emptyfile
+	touch "${MOUNT_POINT}/emptyfile"
 
 	# Create a directory
-	mkdir ${MOUNT_POINT}/testdir1
+	mkdir "${MOUNT_POINT}/testdir1"
 
 	# Create a file that can be stored as inline data
-	echo "My file" > ${MOUNT_POINT}/testdir1/testfile1
+	echo "My file" > "${MOUNT_POINT}/testdir1/testfile1"
 
 	# Create a file that cannot be stored as inline data
-	cp LICENSE ${MOUNT_POINT}/testdir1/TestFile2
+	cp LICENSE "${MOUNT_POINT}/testdir1/TestFile2"
 
 	# Create a hard link to a file
-	ln ${MOUNT_POINT}/testdir1/testfile1 ${MOUNT_POINT}/file_hardlink1
+	ln "${MOUNT_POINT}/testdir1/testfile1" "${MOUNT_POINT}/file_hardlink1"
 
 	# Create a symbolic link to a file
-	ln -s ${MOUNT_POINT}/testdir1/testfile1 ${MOUNT_POINT}/file_symboliclink1
+	ln -s "${MOUNT_POINT}/testdir1/testfile1" "${MOUNT_POINT}/file_symboliclink1"
 
 	# Create a hard link to a directory
 	# ln: hard link not allowed for directory
 
 	# Create a symbolic link to a directory
-	ln -s ${MOUNT_POINT}/testdir1 ${MOUNT_POINT}/directory_symboliclink1
+	ln -s "${MOUNT_POINT}/testdir1" "${MOUNT_POINT}/directory_symboliclink1"
 
 	# Create a file with an UTF-8 NFC encoded filename
-	touch `printf "${MOUNT_POINT}/nfc_t\xc3\xa9stfil\xc3\xa8"`
+	FILE_NAME=$(printf "%s/nfc_t\xc3\xa9stfil\xc3\xa8" "${MOUNT_POINT}")
+	touch "${FILE_NAME}"
 
 	# Create a file with an UTF-8 NFD encoded filename
-	touch `printf "${MOUNT_POINT}/nfd_te\xcc\x81stfile\xcc\x80"`
+	FILE_NAME=$(printf "%s/nfd_te\xcc\x81stfile\xcc\x80" "${MOUNT_POINT}")
+	touch "${FILE_NAME}"
 
 	# Create a file with an UTF-8 NFD encoded filename
-	touch `printf "${MOUNT_POINT}/nfd_\xc2\xbe"`
+	FILE_NAME=$(printf "%s/nfd_\xc2\xbe" "${MOUNT_POINT}")
+	touch "${FILE_NAME}"
 
 	# Create a file with an UTF-8 NFKD encoded filename
-	touch `printf "${MOUNT_POINT}/nfkd_3\xe2\x81\x844"`
+	FILE_NAME=$(printf "%s/nfkd_3\xe2\x81\x844" "${MOUNT_POINT}")
+	touch "${FILE_NAME}"
 }
 
 # Creates a test image file.
@@ -87,14 +91,14 @@ create_test_image_file()
 	shift 3
 	local ARGUMENTS=("$@")
 
-	dd if=/dev/zero of=${IMAGE_FILE} bs=${SECTOR_SIZE} count=$(( ${IMAGE_SIZE} / ${SECTOR_SIZE} )) 2> /dev/null
+	dd if=/dev/zero of="${IMAGE_FILE}" bs="${SECTOR_SIZE}" count=$(( IMAGE_SIZE / SECTOR_SIZE )) 2> /dev/null
 
-	mdconfig -a -t vnode -f ${IMAGE_FILE} -u 9
+	mdconfig -a -t vnode -f "${IMAGE_FILE}" -u 9
 
 	bsdlabel -w -B md9 auto
 
-	echo "newfs ${ARGUMENTS[@]} md9a"
-	newfs ${ARGUMENTS[@]} md9a
+	echo "newfs ${ARGUMENTS[*]} md9a"
+	newfs "${ARGUMENTS[@]}" md9a
 }
 
 # Creates a test image file with file entries.
@@ -113,13 +117,13 @@ create_test_image_file_with_file_entries()
 	shift 3
 	local ARGUMENTS=("$@")
 
-	create_test_image_file ${IMAGE_FILE} ${IMAGE_SIZE} ${SECTOR_SIZE} ${ARGUMENTS[@]}
+	create_test_image_file "${IMAGE_FILE}" "${IMAGE_SIZE}" "${SECTOR_SIZE}" "${ARGUMENTS[@]}"
 
-	mount /dev/md9a ${MOUNT_POINT}
+	mount /dev/md9a "${MOUNT_POINT}"
 
-	create_test_file_entries ${MOUNT_POINT}
+	create_test_file_entries "${MOUNT_POINT}"
 
-	umount ${MOUNT_POINT}
+	umount "${MOUNT_POINT}"
 
 	mdconfig -d -u 9
 }
@@ -131,29 +135,29 @@ assert_availability_binary newfs
 
 SPECIMENS_PATH="specimens/newfs"
 
-if test -d ${SPECIMENS_PATH}
+if test -d "${SPECIMENS_PATH}"
 then
 	echo "Specimens directory: ${SPECIMENS_PATH} already exists."
 
 	exit ${EXIT_FAILURE}
 fi
 
-mkdir -p ${SPECIMENS_PATH}
+mkdir -p "${SPECIMENS_PATH}"
 
 set -e
 
 MOUNT_POINT="/mnt/ufs"
 
-mkdir -p ${MOUNT_POINT}
+mkdir -p "${MOUNT_POINT}"
 
 IMAGE_SIZE=$(( 4 * 1024 * 1024 ))
 SECTOR_SIZE=512
 
 # Create an UFS 1 file system
-create_test_image_file_with_file_entries "${SPECIMENS_PATH}/ufs1.raw" ${IMAGE_SIZE} ${SECTOR_SIZE} "-L ufs_test" "-O 1"
+create_test_image_file_with_file_entries "${SPECIMENS_PATH}/ufs1.raw" "${IMAGE_SIZE}" "${SECTOR_SIZE}" "-L" "ufs_test" "-O" "1"
 
 # Create an UFS 2 file system
-create_test_image_file_with_file_entries "${SPECIMENS_PATH}/ufs2.raw" ${IMAGE_SIZE} ${SECTOR_SIZE} "-L ufs_test" "-O 2"
+create_test_image_file_with_file_entries "${SPECIMENS_PATH}/ufs2.raw" "${IMAGE_SIZE}" "${SECTOR_SIZE}" "-L" "ufs_test" "-O" "2"
 
 # TODO: test image with journaling -J
 # TODO: test image with different block sizes -b 4096 - 32768
